@@ -35,9 +35,10 @@ Shared files present in EVERY generated project.
 **dependencies:** next, react, react-dom, drizzle-orm, better-auth, tailwindcss,
 @t3-oss/env-nextjs, zod, lucide-react, clsx, tailwind-merge
 
-**devDependencies:** typescript, drizzle-kit, eslint, eslint-config-next, prettier,
-prettier-plugin-tailwindcss, vitest, @vitejs/plugin-react, @playwright/test,
-@testing-library/react, @testing-library/jest-dom, @types/react, @types/node, tsx
+**devDependencies:** typescript, drizzle-kit, @tailwindcss/postcss, eslint,
+eslint-config-next, prettier, prettier-plugin-tailwindcss, vitest,
+@vitejs/plugin-react, @playwright/test, @testing-library/react,
+@testing-library/jest-dom, @types/react, @types/node, tsx
 
 Driver deps: `pg`→`pg @types/pg`, `postgres.js`→`postgres`, `supabase`→`@supabase/supabase-js`
 Billing deps: `stripe`→`stripe`, `polar`→`@polar-sh/sdk`
@@ -86,8 +87,14 @@ export default [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
-      "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports" }]
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports" }
+      ]
     }
   }
 ];
@@ -96,18 +103,127 @@ export default [
 ### `.prettierrc`
 
 ```json
-{ "semi": true, "singleQuote": false, "trailingComma": "none", "printWidth": 88, "tabWidth": 2, "plugins": ["prettier-plugin-tailwindcss"] }
+{
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "none",
+  "printWidth": 88,
+  "tabWidth": 2,
+  "plugins": ["prettier-plugin-tailwindcss"]
+}
 ```
+
+---
+
+## Tailwind CSS 4 setup
+
+CRITICAL: These three files are required for Tailwind to work. Without them,
+all utility classes render as plain unstyled HTML.
+
+### `postcss.config.mjs`
+
+```js
+/** @type {import('postcss-load-config').Config} */
+const config = {
+  plugins: {
+    "@tailwindcss/postcss": {}
+  }
+};
+
+export default config;
+```
+
+### `src/app/globals.css`
+
+Tailwind CSS 4 uses a single `@import "tailwindcss"` instead of the old v3
+`@tailwind base/components/utilities` directives. Theme customization goes
+in the `@theme` block.
+
+```css
+@import "tailwindcss";
+
+@theme {
+  /* ─── Colors ─────────────────────────────────────────────────────────── */
+  --color-background: #ffffff;
+  --color-foreground: #0a0a0a;
+  --color-muted: #f5f5f5;
+  --color-muted-foreground: #737373;
+  --color-border: #e5e5e5;
+  --color-input: #e5e5e5;
+  --color-primary: #171717;
+  --color-primary-foreground: #fafafa;
+  --color-secondary: #f5f5f5;
+  --color-secondary-foreground: #171717;
+  --color-accent: #f5f5f5;
+  --color-accent-foreground: #171717;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+
+  /* ─── Typography ─────────────────────────────────────────────────────── */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* ─── Border radius ──────────────────────────────────────────────────── */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/* ─── Base styles ────────────────────────────────────────────────────────── */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-foreground);
+    background-color: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+```
+
+### Root layout must import globals.css
+
+```tsx
+// src/app/layout.tsx
+import "./globals.css";
+
+export default function RootLayout({
+  children
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Without `import "./globals.css"` in the root layout, NO Tailwind classes will work.
+
+---
+
+## Config files
 
 ### `drizzle.config.ts`
 
 ```ts
 import { defineConfig } from "drizzle-kit";
+
 export default defineConfig({
   schema: "./src/lib/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: { url: process.env.DATABASE_URL! },
+  dbCredentials: {
+    url: process.env.DATABASE_URL!
+  },
   verbose: true,
   strict: true
 });
@@ -123,9 +239,11 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.string().url(),
     BETTER_AUTH_SECRET: z.string().min(32),
-    BETTER_AUTH_URL: z.string().url(),
+    BETTER_AUTH_URL: z.string().url()
   },
-  client: { NEXT_PUBLIC_APP_URL: z.string().url() },
+  client: {
+    NEXT_PUBLIC_APP_URL: z.string().url()
+  },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
@@ -140,19 +258,42 @@ Uncomment and add env vars based on billing/email/auth choices.
 ### `.env.example`
 
 ```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/myapp"
-BETTER_AUTH_SECRET="generate-a-random-32-char-string"
+# ─── Required ──────────────────────────────────────────────────────────────
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/{{project-name}}"
+BETTER_AUTH_SECRET=""
 BETTER_AUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+# ─── Billing (uncomment based on provider) ─────────────────────────────────
 # STRIPE_SECRET_KEY="sk_test_..."
 # STRIPE_WEBHOOK_SECRET="whsec_..."
-# POLAR_ACCESS_TOKEN="..."
+# STRIPE_PUBLISHABLE_KEY="pk_test_..."
+# POLAR_ACCESS_TOKEN=""
+
+# ─── Email (uncomment if using Resend) ─────────────────────────────────────
 # RESEND_API_KEY="re_..."
+
+# ─── OAuth (uncomment based on auth strategy) ──────────────────────────────
 # GITHUB_CLIENT_ID=""
 # GITHUB_CLIENT_SECRET=""
 # GOOGLE_CLIENT_ID=""
 # GOOGLE_CLIENT_SECRET=""
 ```
+
+### `.env.local` (gitignored — generated with working dev defaults)
+
+Always generate this file. It should work for local dev without editing.
+
+```bash
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/{{project-name}}"
+BETTER_AUTH_SECRET="{{random-64-hex-chars}}"
+BETTER_AUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
+
+Generate secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+
+Only include uncommented lines for features the user selected.
 
 ### `.gitignore`
 
@@ -170,6 +311,18 @@ playwright-report/
 test-results/
 ```
 
+### `next.config.ts`
+
+```ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true
+};
+
+export default nextConfig;
+```
+
 ---
 
 ## Core source files
@@ -180,6 +333,7 @@ test-results/
 ```ts
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
+
 export const db = drizzle(process.env.DATABASE_URL!, { schema });
 ```
 
@@ -188,6 +342,7 @@ export const db = drizzle(process.env.DATABASE_URL!, { schema });
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
+
 const client = postgres(process.env.DATABASE_URL!);
 export const db = drizzle(client, { schema });
 ```
@@ -209,7 +364,9 @@ export const users = pgTable("users", {
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   token: text("token").notNull().unique(),
   expiresAt: timestamp("expires_at").notNull(),
   ipAddress: text("ip_address"),
@@ -220,7 +377,9 @@ export const sessions = pgTable("sessions", {
 
 export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
   accessToken: text("access_token"),
@@ -242,8 +401,6 @@ export const verifications = pgTable("verifications", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow()
 });
-
-// ─── App-specific tables below ───
 ```
 
 ### `src/lib/utils.ts`
@@ -251,7 +408,10 @@ export const verifications = pgTable("verifications", {
 ```ts
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 ```
 
 ### `src/middleware.ts`
@@ -280,26 +440,23 @@ export const config = {
 };
 ```
 
-### `next.config.ts`
-
-```ts
-import type { NextConfig } from "next";
-const nextConfig: NextConfig = { reactStrictMode: true };
-export default nextConfig;
-```
-
 ---
 
 ## GitHub Actions CI — `.github/workflows/ci.yml`
 
 ```yaml
 name: CI
+
 on:
-  push: { branches: [main] }
-  pull_request: { branches: [main] }
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -307,11 +464,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
+        with:
+          node-version: 22
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
         env:
@@ -320,5 +479,3 @@ jobs:
           BETTER_AUTH_URL: "http://localhost:3000"
           NEXT_PUBLIC_APP_URL: "http://localhost:3000"
 ```
-
-Adapt package manager step for npm/bun.

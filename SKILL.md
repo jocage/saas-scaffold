@@ -223,21 +223,42 @@ references/
 1. `package.json` with resolved versions
 2. `tsconfig.json` (strict mode)
 3. Tailwind CSS 4 config
-4. ESLint 9 flat config + Prettier
-5. Drizzle config + schema
-6. Better Auth setup
-7. API layer (tRPC / GraphQL / HTTP routes)
+4. ESLint 9 flat config + Prettier config (`.prettierrc`)
+5. Drizzle config + schema + initial migration
+6. Better Auth setup (`auth.ts`, `auth-client.ts`, `auth-server.ts`)
+7. API layer (tRPC routers / GraphQL schema / HTTP routes)
 8. React Query provider (if enabled)
-9. Billing abstraction
-10. Email abstraction
-11. Routes and pages (per template)
-12. Middleware
+9. Billing abstraction (`src/lib/billing/`)
+10. Email abstraction (`src/lib/email/`)
+11. Routes and pages (per template choice)
+12. Middleware (`src/middleware.ts`)
 13. CI/CD (`.github/workflows/ci.yml`)
-14. AI rules (AGENTS.md + tool-specific)
-15. Provider skills `setup:skills` script
-16. Deploy config
-17. `.env.example`
-18. `README.md` (from `readme-template.md`)
+14. AI rules (AGENTS.md, ARCHITECTURE.md, tool-specific files)
+15. Provider skills `setup:skills` script in `package.json`
+16. Deploy config (`vercel.json` / `Dockerfile` + `docker-compose.yml`)
+17. `.env.example` with all required vars documented
+18. `.env.local` — **copy from `.env.example` and fill with working dev defaults**
+19. `README.md` (from `readme-template.md`)
+
+### Post-generation checks (run before presenting to user)
+
+After all files are generated, run these steps in order:
+
+1. **Install dependencies** — run `{{pm}} install` to generate lockfile
+2. **Format all code** — run `{{pm}} format` (Prettier) to ensure consistent style
+3. **Lint check** — run `{{pm}} lint` and fix any issues
+4. **Type check** — run `{{pm}} typecheck` and fix any errors
+5. **Verify build** — run `{{pm}} build` (requires working env vars)
+6. **Create `.env.local`** — copy `.env.example` and fill dev defaults:
+   - `DATABASE_URL` → `postgresql://postgres:postgres@localhost:5432/{{project-name}}`
+   - `BETTER_AUTH_SECRET` → generate random 32-char hex
+   - `BETTER_AUTH_URL` → `http://localhost:3000`
+   - `NEXT_PUBLIC_APP_URL` → `http://localhost:3000`
+   - Billing/email/OAuth keys → leave as placeholders with `# TODO: fill in` comments
+
+If any step fails, fix the issue before presenting the project. The goal is that
+the user receives a project that passes `install → format → lint → typecheck`
+out of the box with zero manual fixes.
 
 ### Key conventions
 
@@ -251,16 +272,17 @@ references/
 
 ---
 
-## Step 4 — Post-generation
+## Step 4 — Hand off to user
 
-Walk user through:
+Present the project folder via `present_files` and walk the user through:
 
-1. `cp .env.example .env.local` → fill in secrets
-2. Start Postgres
-3. `pnpm db:push`
-4. `pnpm dev`
-5. Visit `http://localhost:3000`
-6. Create account, verify auth flow
-7. (Optional) `pnpm run setup:skills` or `npx autoskills`
+1. Check that `.env.local` exists and has sane defaults
+2. Start Postgres — `docker compose up db -d` (if Docker) or use cloud DB
+3. Push schema — `{{pm}} db:push`
+4. Start dev server — `{{pm}} dev`
+5. Visit `http://localhost:3000` — should see landing page
+6. Create account at `/sign-up`, verify auth flow works
+7. (Optional) Install provider skills — `{{pm}} run setup:skills` or `npx autoskills`
 
-Present the project folder via `present_files`.
+Confirm with the user that the project runs. If there are errors, fix them
+immediately — the user should never have to debug generated code.
