@@ -32,6 +32,8 @@ Shared files present in EVERY generated project.
 }
 ```
 
+### Always-included packages
+
 **dependencies:** next, react, react-dom, drizzle-orm, better-auth, tailwindcss,
 @t3-oss/env-nextjs, zod, lucide-react, clsx, tailwind-merge
 
@@ -40,9 +42,35 @@ eslint-config-next, prettier, prettier-plugin-tailwindcss, vitest,
 @vitejs/plugin-react, @playwright/test, @testing-library/react,
 @testing-library/jest-dom, @types/react, @types/node, tsx
 
-Driver deps: `pg`→`pg @types/pg`, `postgres.js`→`postgres`, `supabase`→`@supabase/supabase-js`
-Billing deps: `stripe`→`stripe`, `polar`→`@polar-sh/sdk`
-Email deps: `resend`→`resend @react-email/components react-email`
+### Conditional packages — add ALL that match the user's choices
+
+IMPORTANT: Every package listed below that matches a selected option MUST be
+included in package.json. Do not forget devtools, type packages, or adapters.
+
+**Database driver:**
+- `pg` → dependencies: `pg` / devDependencies: `@types/pg`
+- `postgres.js` → dependencies: `postgres`
+- `supabase` → dependencies: `@supabase/supabase-js`, `postgres`
+
+**Billing:**
+- `stripe` → dependencies: `stripe`
+- `polar` → dependencies: `@polar-sh/sdk`
+- `both` → dependencies: `stripe`, `@polar-sh/sdk`
+
+**Email:**
+- `resend` → dependencies: `resend`, `@react-email/components` / devDependencies: `react-email`
+
+**API layer:**
+- `trpc` → dependencies: `@trpc/server`, `@trpc/client`, `@trpc/react-query`, `@trpc/next`, `@tanstack/react-query`, `superjson` / devDependencies: `@tanstack/react-query-devtools`
+- `graphql` → dependencies: `graphql`, `graphql-yoga`, `@pothos/core`, `@pothos/plugin-drizzle`, `graphql-request` / devDependencies: `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-operations`, `@graphql-typed-document-node/core`
+- `http` → no additional packages
+
+**Client data fetching (when selected without tRPC):**
+- `react-query` → dependencies: `@tanstack/react-query` / devDependencies: `@tanstack/react-query-devtools`
+
+Note: if tRPC selected, React Query already included — do NOT duplicate.
+
+---
 
 ### `tsconfig.json`
 
@@ -117,33 +145,24 @@ export default [
 
 ## Tailwind CSS 4 setup
 
-CRITICAL: These three files are required for Tailwind to work. Without them,
-all utility classes render as plain unstyled HTML.
+CRITICAL: These files are required for Tailwind to work.
 
 ### `postcss.config.mjs`
 
 ```js
 /** @type {import('postcss-load-config').Config} */
 const config = {
-  plugins: {
-    "@tailwindcss/postcss": {}
-  }
+  plugins: { "@tailwindcss/postcss": {} }
 };
-
 export default config;
 ```
 
 ### `src/app/globals.css`
 
-Tailwind CSS 4 uses a single `@import "tailwindcss"` instead of the old v3
-`@tailwind base/components/utilities` directives. Theme customization goes
-in the `@theme` block.
-
 ```css
 @import "tailwindcss";
 
 @theme {
-  /* ─── Colors ─────────────────────────────────────────────────────────── */
   --color-background: #ffffff;
   --color-foreground: #0a0a0a;
   --color-muted: #f5f5f5;
@@ -158,25 +177,15 @@ in the `@theme` block.
   --color-accent-foreground: #171717;
   --color-destructive: #ef4444;
   --color-destructive-foreground: #fafafa;
-
-  /* ─── Typography ─────────────────────────────────────────────────────── */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-
-  /* ─── Border radius ──────────────────────────────────────────────────── */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
 }
 
-/* ─── Base styles ────────────────────────────────────────────────────────── */
 @layer base {
-  *,
-  *::before,
-  *::after {
-    border-color: var(--color-border);
-  }
-
+  *, *::before, *::after { border-color: var(--color-border); }
   body {
     font-family: var(--font-sans);
     color: var(--color-foreground);
@@ -187,26 +196,16 @@ in the `@theme` block.
 }
 ```
 
-### Root layout must import globals.css
+### Root layout MUST import globals.css
 
 ```tsx
-// src/app/layout.tsx
 import "./globals.css";
-
-export default function RootLayout({
-  children
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (<html lang="en"><body>{children}</body></html>);
 }
 ```
 
-Without `import "./globals.css"` in the root layout, NO Tailwind classes will work.
+Without this import, NO Tailwind classes will render.
 
 ---
 
@@ -216,14 +215,11 @@ Without `import "./globals.css"` in the root layout, NO Tailwind classes will wo
 
 ```ts
 import { defineConfig } from "drizzle-kit";
-
 export default defineConfig({
   schema: "./src/lib/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL!
-  },
+  dbCredentials: { url: process.env.DATABASE_URL! },
   verbose: true,
   strict: true
 });
@@ -241,9 +237,7 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: z.string().url()
   },
-  client: {
-    NEXT_PUBLIC_APP_URL: z.string().url()
-  },
+  client: { NEXT_PUBLIC_APP_URL: z.string().url() },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
@@ -253,47 +247,10 @@ export const env = createEnv({
 });
 ```
 
-Uncomment and add env vars based on billing/email/auth choices.
+### `.env.example` / `.env.local`
 
-### `.env.example`
-
-```bash
-# ─── Required ──────────────────────────────────────────────────────────────
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/{{project-name}}"
-BETTER_AUTH_SECRET=""
-BETTER_AUTH_URL="http://localhost:3000"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-
-# ─── Billing (uncomment based on provider) ─────────────────────────────────
-# STRIPE_SECRET_KEY="sk_test_..."
-# STRIPE_WEBHOOK_SECRET="whsec_..."
-# STRIPE_PUBLISHABLE_KEY="pk_test_..."
-# POLAR_ACCESS_TOKEN=""
-
-# ─── Email (uncomment if using Resend) ─────────────────────────────────────
-# RESEND_API_KEY="re_..."
-
-# ─── OAuth (uncomment based on auth strategy) ──────────────────────────────
-# GITHUB_CLIENT_ID=""
-# GITHUB_CLIENT_SECRET=""
-# GOOGLE_CLIENT_ID=""
-# GOOGLE_CLIENT_SECRET=""
-```
-
-### `.env.local` (gitignored — generated with working dev defaults)
-
-Always generate this file. It should work for local dev without editing.
-
-```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/{{project-name}}"
-BETTER_AUTH_SECRET="{{random-64-hex-chars}}"
-BETTER_AUTH_URL="http://localhost:3000"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-Generate secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-
-Only include uncommented lines for features the user selected.
+See env vars section — generate `.env.local` with working dev defaults,
+`BETTER_AUTH_SECRET` via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 ### `.gitignore`
 
@@ -315,11 +272,7 @@ test-results/
 
 ```ts
 import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  reactStrictMode: true
-};
-
+const nextConfig: NextConfig = { reactStrictMode: true };
 export default nextConfig;
 ```
 
@@ -329,109 +282,52 @@ export default nextConfig;
 
 ### `src/lib/db/index.ts`
 
-**pg:**
-```ts
-import { drizzle } from "drizzle-orm/node-postgres";
-import * as schema from "./schema";
-
-export const db = drizzle(process.env.DATABASE_URL!, { schema });
-```
-
-**postgres.js:**
-```ts
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import * as schema from "./schema";
-
-const client = postgres(process.env.DATABASE_URL!);
-export const db = drizzle(client, { schema });
-```
+**pg:** `import { drizzle } from "drizzle-orm/node-postgres";`
+**postgres.js:** `import { drizzle } from "drizzle-orm/postgres-js";` + `import postgres from "postgres";`
 
 ### `src/lib/db/schema.ts`
 
-```ts
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
-
-export const users = pgTable("users", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow()
-});
-
-export const sessions = pgTable("sessions", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
-  expiresAt: timestamp("expires_at").notNull(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow()
-});
-
-export const accounts = pgTable("accounts", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  scope: text("scope"),
-  idToken: text("id_token"),
-  password: text("password"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow()
-});
-
-export const verifications = pgTable("verifications", {
-  id: text("id").primaryKey(),
-  identifier: text("identifier").notNull(),
-  value: text("value").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow()
-});
-```
+Better Auth tables: `users`, `sessions`, `accounts`, `verifications`.
+All with `id text PK`, `createdAt`, `updatedAt`. See auth-patterns.md for full schema.
 
 ### `src/lib/utils.ts`
 
 ```ts
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
 ```
 
-### `src/middleware.ts`
+### `src/proxy.ts` — Next.js 16 Proxy (replaces deprecated middleware.ts)
+
+IMPORTANT: Next.js 16 renamed `middleware.ts` to `proxy.ts` and the export
+function from `middleware()` to `proxy()`. The runtime is now Node.js by default
+(not Edge). Do NOT create a `middleware.ts` file — it is deprecated.
 
 ```ts
 import { NextRequest, NextResponse } from "next/server";
 
 const protectedRoutes = ["/dashboard", "/settings", "/billing"];
 
-export async function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isProtected = protectedRoutes.some((r) => pathname.startsWith(r));
-  if (!isProtected) return NextResponse.next();
+
+  const isProtected = protectedRoutes.some((route) =>
+    pathname.startsWith(route)
+  );
+
+  if (!isProtected) {
+    return NextResponse.next();
+  }
 
   const sessionCookie = request.cookies.get("better-auth.session_token");
+
   if (!sessionCookie) {
     const signInUrl = new URL("/sign-in", request.url);
     signInUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(signInUrl);
   }
+
   return NextResponse.next();
 }
 
@@ -446,17 +342,12 @@ export const config = {
 
 ```yaml
 name: CI
-
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -464,9 +355,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
+        with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint

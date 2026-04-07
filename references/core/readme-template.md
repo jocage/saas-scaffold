@@ -90,6 +90,7 @@ Open [http://localhost:3000](http://localhost:3000). Sign up at `/sign-up`.
 ## Auth
 
 [Better Auth](https://better-auth.com) — `src/lib/auth.ts` (server), `src/lib/auth-client.ts` (client).
+Protected routes are defined in `src/proxy.ts` (Next.js 16 proxy, replaces deprecated middleware.ts).
 {{#if github-oauth}}GitHub callback: `{{url}}/api/auth/callback/github`{{/if}}
 {{#if google-oauth}}Google callback: `{{url}}/api/auth/callback/google`{{/if}}
 

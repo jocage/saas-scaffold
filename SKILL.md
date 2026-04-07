@@ -30,7 +30,7 @@ default highlighted.
 
 | Choice | Key | Description |
 |--------|-----|-------------|
-| **Blank** | `blank` | Minimal shell: auth, billing, email, protected routes. Full control. |
+| **Blank** | `blank` | Minimal shell: auth, billing, email, protected routes. |
 | **Dashboard** | `dashboard` | App shell with sidebar, overview UI, settings, protected flows. |
 
 ### 1.2 Architecture
@@ -47,16 +47,16 @@ default highlighted.
 |--------|-----|-------------|
 | **pnpm** | `pnpm` | Recommended. Fast, monorepo-friendly. |
 | **npm** | `npm` | Broadest availability. |
-| **bun** | `bun` | Experimental. Fastest, but ecosystem parity WIP. |
+| **bun** | `bun` | Experimental. Fastest, ecosystem parity WIP. |
 
 ### 1.4 Database / Postgres driver
 
 | Choice | Key | Description |
 |--------|-----|-------------|
 | **pg** | `pg` | Battle-tested `node-postgres`. Recommended. |
-| **postgres.js** | `postgres.js` | Modern ESM-native driver, great for serverless. |
-| **Supabase** | `supabase` | Managed Postgres via Supabase. Drizzle still used as query layer. |
-| **None** | `db-none` | Scaffold DB layer with a placeholder driver. |
+| **postgres.js** | `postgres.js` | Modern ESM-native, great for serverless. |
+| **Supabase** | `supabase` | Managed Postgres. Drizzle still used as query layer. |
+| **None** | `db-none` | Placeholder driver — user wires their own. |
 
 ### 1.5 Billing
 
@@ -99,7 +99,7 @@ default highlighted.
 | **React Query** | `react-query` | TanStack React Query — caching, refetch, optimistic updates. |
 | **None** | `fetching-none` | Native fetch / server components only. |
 
-If tRPC is selected → React Query is auto-included.
+If tRPC selected → React Query auto-included.
 
 ### 1.10 Deploy target
 
@@ -123,8 +123,7 @@ Default: all enabled.
 
 ### 1.12 Provider agent skills (toggleable)
 
-Official skills from library maintainers. See `references/providers/provider-skills.md`
-for install commands and details.
+Official skills from library maintainers. See `references/providers/provider-skills.md`.
 
 **Always included:**
 
@@ -142,13 +141,11 @@ for install commands and details.
 |-------|--------|------|
 | shadcn/ui | `shadcn/ui` (official) | User wants component library |
 | Stripe best practices | `stripe/agent-skills` | Billing = stripe |
-| Stripe SDK upgrade | `stripe/agent-skills` | Billing = stripe |
 | Supabase Postgres | `supabase/agent-skills` | DB = supabase |
 | tRPC | `@tanstack/intent` | API = tRPC |
 | Vercel deploy | `vercel-labs/agent-skills` | Deploy = vercel |
-| View Transitions | `vercel-labs/agent-skills` | Optional |
 
-Alternative: `npx autoskills` auto-detects stack and installs all relevant skills.
+Alternative: `npx autoskills` auto-detects stack and installs all.
 
 ### 1.13 Optional extras (toggleable)
 
@@ -156,7 +153,7 @@ Alternative: `npx autoskills` auto-detects stack and installs all relevant skill
 |-------|-----|-------------|
 | Analytics (PostHog) | `analytics-posthog` | Client + server events, cookie consent |
 | Feature flags (PostHog) | `flags-posthog` | Feature flag hooks + server eval |
-| Rate limiting (Upstash) | `rate-limit` | Redis rate limiting middleware |
+| Rate limiting (Upstash) | `rate-limit` | Redis rate limiting via Upstash |
 | File uploads (UploadThing) | `uploads` | Presigned S3 URLs |
 | Background jobs (Trigger.dev) | `jobs` | Background task scaffold |
 | Monitoring (Sentry) | `sentry` | Error tracking + perf monitoring |
@@ -182,13 +179,13 @@ Look up LATEST stable versions before generating. These snapshots WILL be outdat
 | vitest | 3.x |
 | eslint | 9.x |
 
-**Always** run a web search to confirm actual latest before emitting `package.json`.
+**Always** web search to confirm actual latest before emitting `package.json`.
 
 ---
 
 ## Step 3 — Generate the project
 
-Read the reference files matching the user's selections BEFORE generating code.
+Read the reference files matching user's selections BEFORE generating code.
 
 ### Reference files
 
@@ -196,7 +193,7 @@ Read the reference files matching the user's selections BEFORE generating code.
 references/
 ├── core/
 │   ├── base-structure.md      ← Always read
-│   ├── readme-template.md     ← Always read (for final README.md)
+│   ├── readme-template.md     ← Always read
 │   ├── auth-patterns.md       ← Always read
 │   ├── billing-patterns.md    ← When billing ≠ none
 │   ├── testing-patterns.md    ← Always read
@@ -204,9 +201,9 @@ references/
 │   ├── templates.md           ← Always read
 │   └── ai-rules.md            ← Always read
 ├── api/
-│   ├── api-layer.md           ← Always read (decision matrix + routing)
+│   ├── api-layer.md           ← Always read (routing)
 │   ├── api-server-actions.md  ← API = server-actions
-│   ├── api-trpc.md            ← API = trpc (includes React Query)
+│   ├── api-trpc.md            ← API = trpc
 │   ├── api-graphql.md         ← API = graphql
 │   ├── api-http.md            ← API = http
 │   └── api-react-query.md     ← React Query AND NOT tRPC
@@ -215,60 +212,52 @@ references/
 │   ├── feature-first.md       ← Arch = feature-first
 │   └── monorepo-ready.md      ← Arch = monorepo-ready
 └── providers/
-    └── provider-skills.md     ← Always read (setup:skills + autoskills)
+    └── provider-skills.md     ← Always read
 ```
 
 ### Generation order
 
 1. `package.json` with resolved versions
 2. `tsconfig.json` (strict mode)
-3. Tailwind CSS 4 config
-4. ESLint 9 flat config + Prettier config (`.prettierrc`)
-5. Drizzle config + schema + initial migration
+3. `postcss.config.mjs` + `src/app/globals.css` (Tailwind CSS 4)
+4. ESLint 9 flat config + `.prettierrc`
+5. Drizzle config + schema
 6. Better Auth setup (`auth.ts`, `auth-client.ts`, `auth-server.ts`)
-7. API layer (tRPC routers / GraphQL schema / HTTP routes)
+7. API layer (tRPC / GraphQL / HTTP routes)
 8. React Query provider (if enabled)
 9. Billing abstraction (`src/lib/billing/`)
 10. Email abstraction (`src/lib/email/`)
-11. Routes and pages (per template choice)
-12. Middleware (`src/middleware.ts`)
+11. Routes and pages (per template)
+12. **Proxy (`src/proxy.ts`)** — Next.js 16 renamed middleware → proxy. Export `proxy()` not `middleware()`. Runtime: Node.js. Do NOT create middleware.ts.
 13. CI/CD (`.github/workflows/ci.yml`)
-14. AI rules (AGENTS.md, ARCHITECTURE.md, tool-specific files)
-15. Provider skills `setup:skills` script in `package.json`
-16. Deploy config (`vercel.json` / `Dockerfile` + `docker-compose.yml`)
-17. `.env.example` with all required vars documented
-18. `.env.local` — **copy from `.env.example` and fill with working dev defaults**
-19. `README.md` (from `readme-template.md`)
+14. AI rules (AGENTS.md, ARCHITECTURE.md, tool-specific)
+15. Provider skills `setup:skills` script
+16. Deploy config
+17. `.env.example` + `.env.local` with working dev defaults
+18. `README.md` (from `readme-template.md`)
 
 ### Post-generation checks (run before presenting to user)
 
-After all files are generated, run these steps in order:
+1. **Install dependencies** — `{{pm}} install`
+2. **Format all code** — `{{pm}} format` (Prettier)
+3. **Lint** — `{{pm}} lint`, fix any issues
+4. **Type check** — `{{pm}} typecheck`, fix any errors
+5. **Build** — `{{pm}} build`
+6. **`.env.local`** — generate with working dev defaults
 
-1. **Install dependencies** — run `{{pm}} install` to generate lockfile
-2. **Format all code** — run `{{pm}} format` (Prettier) to ensure consistent style
-3. **Lint check** — run `{{pm}} lint` and fix any issues
-4. **Type check** — run `{{pm}} typecheck` and fix any errors
-5. **Verify build** — run `{{pm}} build` (requires working env vars)
-6. **Create `.env.local`** — copy `.env.example` and fill dev defaults:
-   - `DATABASE_URL` → `postgresql://postgres:postgres@localhost:5432/{{project-name}}`
-   - `BETTER_AUTH_SECRET` → generate random 32-char hex
-   - `BETTER_AUTH_URL` → `http://localhost:3000`
-   - `NEXT_PUBLIC_APP_URL` → `http://localhost:3000`
-   - Billing/email/OAuth keys → leave as placeholders with `# TODO: fill in` comments
-
-If any step fails, fix the issue before presenting the project. The goal is that
-the user receives a project that passes `install → format → lint → typecheck`
-out of the box with zero manual fixes.
+If any step fails, fix before presenting. Zero manual fixes for the user.
 
 ### Key conventions
 
 - Server components by default. `"use client"` only for hooks/browser APIs.
 - Drizzle schema = single source of truth.
-- Type-safe env via `@t3-oss/env-nextjs` or Zod schema in `src/env.ts`.
+- Type-safe env via `@t3-oss/env-nextjs` or Zod in `src/env.ts`.
 - No barrel exports. Import from specific files.
 - Double quotes, no trailing commas, 88-char line width.
 - Path alias: `@/` → `src/`.
 - Every route group: `error.tsx` + `loading.tsx`.
+- **NEVER initialize third-party clients at module level with `process.env.X!`.** Use lazy `getClient()` functions that read env at call time.
+- **Use `src/proxy.ts` NOT `middleware.ts`.** Next.js 16 deprecated middleware.ts and renamed it to proxy.ts. Export `proxy()` function. Runtime is Node.js by default, not Edge.
 
 ---
 
@@ -276,13 +265,12 @@ out of the box with zero manual fixes.
 
 Present the project folder via `present_files` and walk the user through:
 
-1. Check that `.env.local` exists and has sane defaults
-2. Start Postgres — `docker compose up db -d` (if Docker) or use cloud DB
-3. Push schema — `{{pm}} db:push`
-4. Start dev server — `{{pm}} dev`
-5. Visit `http://localhost:3000` — should see landing page
-6. Create account at `/sign-up`, verify auth flow works
-7. (Optional) Install provider skills — `{{pm}} run setup:skills` or `npx autoskills`
+1. Check `.env.local` exists and has sane defaults
+2. Start Postgres — `docker compose up db -d` or cloud DB
+3. `{{pm}} db:push`
+4. `{{pm}} dev`
+5. Visit `http://localhost:3000`
+6. Create account at `/sign-up`, verify auth
+7. (Optional) `{{pm}} run setup:skills` or `npx autoskills`
 
-Confirm with the user that the project runs. If there are errors, fix them
-immediately — the user should never have to debug generated code.
+Confirm the project runs. If errors — fix immediately.

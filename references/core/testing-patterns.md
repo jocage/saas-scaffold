@@ -14,9 +14,17 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    coverage: { provider: "v8", reporter: ["text", "json", "html"], exclude: ["node_modules/", "src/test/"] }
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json", "html"],
+      exclude: ["node_modules/", "src/test/"]
+    }
   },
-  resolve: { alias: { "@": resolve(__dirname, "./src") } }
+  resolve: {
+    alias: {
+      "@": resolve(__dirname, "./src")
+    }
+  }
 });
 ```
 
@@ -33,9 +41,17 @@ import { describe, it, expect } from "vitest";
 import { cn } from "./utils";
 
 describe("cn", () => {
-  it("merges class names", () => { expect(cn("px-2", "py-1")).toBe("px-2 py-1"); });
-  it("handles conditional classes", () => { expect(cn("px-2", false && "py-1")).toBe("px-2"); });
-  it("resolves Tailwind conflicts", () => { expect(cn("px-2", "px-4")).toBe("px-4"); });
+  it("merges class names", () => {
+    expect(cn("px-2", "py-1")).toBe("px-2 py-1");
+  });
+
+  it("handles conditional classes", () => {
+    expect(cn("px-2", false && "py-1")).toBe("px-2");
+  });
+
+  it("resolves Tailwind conflicts", () => {
+    expect(cn("px-2", "px-4")).toBe("px-4");
+  });
 });
 ```
 
@@ -51,9 +67,18 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
-  use: { baseURL: "http://localhost:3000", trace: "on-first-retry" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: { command: "pnpm dev", url: "http://localhost:3000", reuseExistingServer: !process.env.CI }
+  use: {
+    baseURL: "http://localhost:3000",
+    trace: "on-first-retry"
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } }
+  ],
+  webServer: {
+    command: "pnpm dev",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI
+  }
 });
 ```
 
@@ -70,15 +95,58 @@ test("landing page loads", async ({ page }) => {
 
 ## Email — `src/lib/email/index.ts`
 
+IMPORTANT: Use lazy initialization. Do NOT create the Resend client at module
+level — this crashes the build when RESEND_API_KEY is not set.
+
+**When Resend is selected:**
+
 ```ts
 import { Resend } from "resend";
-const resend = new Resend(process.env.RESEND_API_KEY);
 
-export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-  const { data, error } = await resend.emails.send({ from: "App <noreply@yourdomain.com>", to, subject, html });
-  if (error) { console.error("Failed to send email:", error); throw error; }
+function getResendClient() {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("RESEND_API_KEY is not set");
+  return new Resend(key);
+}
+
+export async function sendEmail({
+  to,
+  subject,
+  html
+}: {
+  to: string;
+  subject: string;
+  html: string;
+}) {
+  const resend = getResendClient();
+  const { data, error } = await resend.emails.send({
+    from: "App <noreply@yourdomain.com>",
+    to,
+    subject,
+    html
+  });
+
+  if (error) {
+    console.error("Failed to send email:", error);
+    throw error;
+  }
+
   return data;
 }
 ```
 
-When email is "none", make `sendEmail` a console.log no-op.
+**When email is "none" — no-op stub:**
+
+```ts
+export async function sendEmail({
+  to,
+  subject
+}: {
+  to: string;
+  subject: string;
+  html: string;
+}) {
+  console.log(`[email disabled] Would send "${subject}" to ${to}`);
+  return { id: "noop" };
+}
+```

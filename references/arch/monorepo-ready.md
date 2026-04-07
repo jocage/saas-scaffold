@@ -12,7 +12,7 @@ code lives in `packages/`.
 │       │   ├── components/
 │       │   ├── lib/
 │       │   ├── env.ts
-│       │   └── middleware.ts
+│       │   └── proxy.ts          # Next.js 16 proxy (replaces middleware.ts)
 │       ├── next.config.ts
 │       ├── tsconfig.json
 │       └── package.json

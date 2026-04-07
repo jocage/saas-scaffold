@@ -70,7 +70,7 @@ src/
 │   ├── email/
 │   └── utils.ts
 ├── env.ts
-└── middleware.ts
+└── proxy.ts                      # Next.js 16 proxy (replaces middleware.ts)
 ```
 
 **Conventions:**
